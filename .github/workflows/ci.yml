@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_WINDOWS_VERSION: 6.8.3
+  AQTINSTALL_VERSION: 3.3.0
+
+jobs:
+  build:
+    name: build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Qt 6 (Ubuntu packages)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev libgl-dev
+      - name: Install Qt 6 (qtbase only, aqtinstall)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check "aqtinstall==${AQTINSTALL_VERSION}"
+          python -m aqt install-qt windows desktop "${QT_WINDOWS_VERSION}" win64_msvc2022_64 --outputdir "${RUNNER_TEMP}/qt" --archives qtbase
+          echo "QT_PREFIX=${RUNNER_TEMP}/qt/${QT_WINDOWS_VERSION}/msvc2022_64" >> "$GITHUB_ENV"
+      - name: Configure (warnings are errors)
+        shell: bash
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${QT_PREFIX:+-DCMAKE_PREFIX_PATH="$QT_PREFIX"}
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test (core, adapters, fake /proc, UI with mocked collectors, demo workload, overhead)
+        run: ctest --test-dir build -C Release --output-on-failure --verbose
+
+  sanitizers:
+    name: sanitizers (ubuntu-latest, clang, ASan+UBSan, core and adapters)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DDWW_BUILD_APP=OFF
+          "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure
+
+  screenshots:
+    name: screenshots of the running app (ubuntu-latest, offscreen)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Qt 6 and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev libgl-dev fonts-dejavu-core
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDWW_BUILD_TESTS=OFF
+          cmake --build build --parallel
+      - name: Run the app against the demo workload and capture the window
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: build/dww-screenshots build/dww-workload "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-linux
+          path: ${{ runner.temp }}/screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
+
+  ci:
+    name: ci
+    if: always()
+    needs: [build, sanitizers, screenshots]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = "success" ] || exit 1; done

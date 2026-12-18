@@ -22,6 +22,16 @@ counted in `write_bytes` and again in `cancelled_write_bytes`, and the file syst
 metadata writes that are not attributed to the process. Writes done by kernel threads on behalf of a
 process (for example some network file systems) may be attributed elsewhere.
 
+**Children are added to their parent when reaped.** When a parent collects an exited child with
+`wait()`, Linux adds the child's I/O counters to the parent's `/proc/<pid>/io`. The parent's
+counter then jumps by everything the child wrote, so the same bytes show up twice in the session:
+once for the child while it ran, and once for the parent when it reaped the child. Shells, build
+tools and service managers therefore look like heavy writers right after their children exit, and
+totals across processes can double-count. The screenshots show this: `dww-screenshots` reaps
+the demo workload and gets its 400 MiB, plus a volume alert. Telling these jumps apart from real
+writes would take more than procfs provides (for example taskstats or eBPF); this is a known
+limitation.
+
 The process name is the kernel's `comm` field from `/proc/<pid>/stat` (at most 15 bytes); the start
 time (field 22) makes the identity. `cmdline`, `environ`, `fd`, `maps` and `mem` are never read.
 

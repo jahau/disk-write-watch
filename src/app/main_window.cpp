@@ -140,13 +140,17 @@ void MainWindow::buildUi() {
     header->setSectionResizeMode(QHeaderView::Interactive);
     header->setSectionResizeMode(ProcessTableModel::Name, QHeaderView::Stretch);
     header->setMinimumSectionSize(40);
+    // Wide enough for the header (plus the sort arrow) and for typical values.
     const QFontMetrics fm = table_->fontMetrics();
-    const int number = fm.horizontalAdvance(QStringLiteral("9999.9 MiB/s")) + 20;
-    for (int c = ProcessTableModel::Rate; c < ProcessTableModel::ColumnCount; ++c) table_->setColumnWidth(c, number);
-    table_->setColumnWidth(ProcessTableModel::Pid, fm.horizontalAdvance(QStringLiteral("99999999")) + 16);
-    table_->setColumnWidth(ProcessTableModel::Status, fm.horizontalAdvance(QStringLiteral("Access denied")) + 24);
-    table_->setColumnWidth(ProcessTableModel::StorageWrites, fm.horizontalAdvance(QStringLiteral("Storage-layer writes")) + 20);
-    table_->setColumnWidth(ProcessTableModel::Alerts, fm.horizontalAdvance(QStringLiteral("volume, rate")) + 20);
+    const QFontMetrics header_fm(header->font());
+    auto fit = [&](int column, const QString& sample) {
+        const QString title = model_->headerData(column, Qt::Horizontal, Qt::DisplayRole).toString();
+        table_->setColumnWidth(column, std::max(fm.horizontalAdvance(sample) + 20, header_fm.horizontalAdvance(title) + 32));
+    };
+    fit(ProcessTableModel::Pid, QStringLiteral("9999999"));
+    fit(ProcessTableModel::Status, QStringLiteral("Running (counter reset)"));
+    for (int c = ProcessTableModel::Rate; c < ProcessTableModel::Alerts; ++c) fit(c, QStringLiteral("999.9 MiB/s"));
+    fit(ProcessTableModel::Alerts, QStringLiteral("volume, rate"));
     connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged, this, [this] { updateCharts(); });
 
     tabs_ = new QTabWidget(splitter);

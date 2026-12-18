@@ -127,16 +127,30 @@ logical writes only. The `acceptance_demo_workload` test does exactly this autom
 Measured with `dww-overhead` (live sampling of the whole system plus a synthetic long session) and
 the acceptance test:
 
-| Machine | Processes | CPU per sample | Share of one core at 1 s | Resident memory |
+| Machine | Processes | Time per sample (collect + track + alerts) | Share of one core at 1 s | Resident memory |
 |---|---|---|---|---|
-| Windows 11 laptop (MSVC 2019, Release) | ~490 (≈170 inaccessible) | ≈7 ms | ≈0.7 % | ≈5–6 MiB (core, no UI) |
+| GitHub Actions `ubuntu-latest` (GCC, Release) | 162 (156 not readable by the runner user) | 1.8 ms (CPU) | ≈0.2 % | ≈4 MiB without UI |
+| GitHub Actions `windows-latest` (MSVC 2022, Release) | 146 (all readable) | 0.9 ms (wall) | < 0.1 % | ≈4.5 MiB without UI |
+| Windows 11 laptop (MSVC 2019, Release) | ≈490 (≈170 inaccessible) | ≈7 ms (CPU), median 10 ms wall | ≈0.7 % | ≈5–6 MiB without UI |
 
-The first sample costs more (≈60 ms on Windows) because every process is opened once; later samples
-reuse query handles and read one counter per process. A synthetic 1800-sample session with 300
-processes all writing in every interval keeps memory bounded (≈12 MiB, history capped at 600
-samples) and costs ≈0.15 ms per sample for tracking and alerts. The CI logs of the `overhead` test
-show the numbers for the Ubuntu and Windows runners. The running app shows its own CPU, memory and
-sampling time in the status bar.
+The full app with its window used about 38 MiB and 2 % CPU at a 0.5 s interval on the Ubuntu runner
+(status bar in the screenshot). The first sample on Windows costs more (≈60 ms on the laptop) because
+every process is opened once; later samples reuse query handles and read one counter per process. A
+synthetic session of 1800 samples, with 300 processes all writing in every interval, stays bounded
+(about 12 MiB, history capped at 600 samples) and costs 30–150 µs per sample for tracking and alerts.
+Windows CPU times are counted in 15.6 ms ticks, so short runs there report wall time. Reproduce
+with `build/dww-overhead`.
+
+## Known limitations
+
+- Processes that start and exit between two samples are not seen, and inaccessible processes are not
+  included in totals.
+- **Linux adds a reaped child's I/O to its parent.** When the parent calls `wait()`, the parent's
+  counter jumps by everything the child wrote. Shells and build tools then show those bytes again
+  (see [docs/what-is-measured.md](docs/what-is-measured.md)).
+- Windows counts logical I/O of every kind, including network. Writes the cache manager performs
+  later are not attributed to the process.
+- No releases or packages yet. Sampling runs on the UI thread, which takes a few ms per sample.
 
 ## Architecture
 

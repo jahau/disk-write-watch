@@ -102,6 +102,11 @@ lists them.
 | | |
 |---|---|
 | ![Alerts for the demo workload](docs/screenshots/alerts.png) | ![Alert rules](docs/screenshots/alert-rules.png) |
+| ![About the numbers, with inaccessible processes shown](docs/screenshots/about-the-numbers.png) | |
+
+The alerts screenshot also shows the Linux reaped-child effect described under *Known
+limitations*: `dww-screenshots` started the workload, so it gets the workload's 400 MiB once it
+reaps the child.
 
 The screenshots are real: CI builds the app on an Ubuntu runner, starts the demo workload, samples
 the runner every 0.5 s with the procfs adapter and saves the window with `QWidget::grab` on Qt's

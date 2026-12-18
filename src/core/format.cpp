@@ -85,7 +85,7 @@ std::string format_utc(std::int64_t wall_ms) {
     const std::int64_t d = doy - (153 * mp + 2) / 5 + 1;
     const std::int64_t m = mp < 10 ? mp + 3 : mp - 9;
     if (m <= 2) ++y;
-    char buf[40];
+    char buf[128];  // room for any int64 values, which GCC's -Wformat-truncation assumes
     std::snprintf(buf, sizeof buf, "%04lld-%02lld-%02lldT%02lld:%02lld:%02lld.%03lldZ", static_cast<long long>(y),
                   static_cast<long long>(m), static_cast<long long>(d), static_cast<long long>(rem / 3600),
                   static_cast<long long>((rem % 3600) / 60), static_cast<long long>(rem % 60),

@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QSettings>
 
 #include "main_window.hpp"
@@ -52,7 +53,17 @@ int main(int argc, char** argv) {
     QApplication::setOrganizationName(QStringLiteral("disk-write-watch"));
     QApplication::setApplicationName(QStringLiteral("disk-write-watch"));
     QApplication::setApplicationDisplayName(QStringLiteral("Disk Write Watch"));
-    QApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QApplication::setApplicationVersion(QStringLiteral(DWW_VERSION));
+
+    // Only --help and --version. They print to the terminal (on Windows, when the output is
+    // redirected; otherwise Qt shows them in a message box) and exit without sampling.
+    QCommandLineParser parser;
+    parser.setApplicationDescription(
+        QStringLiteral("Shows which processes write, how fast and how much, from the operating system's "
+                       "per-process I/O counters. Read-only; needs no administrator rights."));
+    parser.addHelpOption();
+    parser.addVersionOption();
+    parser.process(app);
 
     dwwui::MainWindow window(dww::make_platform_collector(), load_settings());
     window.resize(1180, 800);

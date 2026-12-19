@@ -79,6 +79,8 @@ if(DWW_BUILD_APP)
   set_target_properties(dww_ui PROPERTIES AUTOMOC ON)
   target_include_directories(dww_ui PUBLIC src/app)
   target_link_libraries(dww_ui PUBLIC dww_platform Qt6::Widgets PRIVATE dww_warnings)
+  # The one place the version is set: project() above.
+  target_compile_definitions(dww_ui PUBLIC DWW_VERSION="${PROJECT_VERSION}")
 
   add_executable(disk-write-watch WIN32 MACOSX_BUNDLE src/app/main.cpp)
   target_link_libraries(disk-write-watch PRIVATE dww_ui dww_warnings)

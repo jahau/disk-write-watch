@@ -194,10 +194,9 @@ the qtbase module of the same release:
   SHA-256 {qt_sha}
 
 Qt is linked dynamically, and each Qt library is a separate file. You may replace them with your
-own build of Qt {'.'.join(qt_version.split('.')[:2])} (compiled with a compatible compiler and the
-same configuration options): on Windows put the DLLs next to disk-write-watch.exe, on Linux put the
-.so files in lib/ (the executable looks there through its RUNPATH $ORIGIN/lib) and the plugins in
-plugins/. Nothing in Disk Write Watch prevents a modified library from loading. To rebuild Disk
+own build of Qt {'.'.join(qt_version.split('.')[:2])}, compiled with a compatible compiler and the same configuration
+options. On Windows put the DLLs next to disk-write-watch.exe; on Linux put the .so files in lib/
+(the executable looks there through its RUNPATH $ORIGIN/lib) and the plugins in plugins/. Nothing in Disk Write Watch prevents a modified library from loading. To rebuild Disk
 Write Watch itself against another Qt, use its source code (link above).
 
 The Qt libraries contain third-party code under its own licences. The list below covers the

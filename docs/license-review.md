@@ -1,8 +1,9 @@
 # Dependency and licence review
 
-Reviewed for the MVP on 2026-12-18. Disk Write Watch's own code is MIT-licensed. The question is
-whether the Qt modules it uses let the application keep that licence and be distributed as a
-binary without imposing more than LGPL obligations for Qt itself.
+Reviewed for the MVP on 2026-12-18 and for the 0.1.0 release archives on 2026-12-19. Disk Write
+Watch's own code is MIT-licensed. The question is whether the Qt modules it uses let the
+application keep that licence and be distributed as a binary without imposing more than LGPL
+obligations for Qt itself.
 
 ## Qt modules used
 
@@ -29,8 +30,8 @@ The two charts (write rate and cumulative writes) are therefore a small custom w
 - **Source code.** The repository contains only MIT-licensed code written for this project. It does
   not include Qt source or binaries. Linking against LGPL-3.0 Qt does not change the licence of
   this project's source code.
-- **Binary distribution** (not done yet; there are no releases). Anyone shipping a build that
-  contains Qt libraries must meet LGPL-3.0 for those libraries:
+- **Binary distribution.** Anyone shipping a build that contains Qt libraries must meet LGPL-3.0
+  for those libraries (how the release archives do this: next section):
   1. **Dynamic linking.** Link Qt as shared libraries (the default for official Qt binaries, distro
      packages and `aqtinstall`; the CI builds do this). Do not link Qt statically unless the object
      files of the application are also provided for relinking.
@@ -49,6 +50,36 @@ The two charts (write rate and cumulative writes) are therefore a small custom w
   5. **No additional restrictions.** The MIT licence of the application adds none.
 - **Linux distribution packages** (Debian/Ubuntu `qt6-base-dev`) are LGPL-3.0 builds; a package
   that depends on the system Qt meets the obligations through the distribution.
+
+## Release archives (from 0.1.0)
+
+The archives on the Releases page are built by CI (`.github/workflows/ci.yml`, jobs `bundle-windows`,
+`bundle-linux`, `notices`, `package`) from the Qt project's own Qt 6.8.3 binaries, installed with
+aqtinstall (qtbase only; on Linux also the ICU libraries those binaries use). Point by point:
+
+1. **Dynamic linking.** The executable links the Qt DLLs / shared objects; nothing is linked
+   statically. `scripts/package-release.sh` refuses to package unless `Qt6Core` identifies itself
+   as a "shared (dynamic)" build of the Qt version the notices name.
+2. **Replaceability.** Each Qt library is a separate, unmodified file: next to `disk-write-watch.exe`
+   on Windows, in `lib/` on Linux (found through RUNPATH `$ORIGIN/lib`, plugins through `qt.conf`).
+   No signing or integrity check stops a replaced library from loading. `THIRD-PARTY-NOTICES.txt`
+   explains how to replace them.
+3. **Notices.** Every archive contains `LICENSES/LGPL-3.0-only.txt` and `LICENSES/GPL-3.0-only.txt`
+   (copied from the Qt source) and `THIRD-PARTY-NOTICES.txt`, which states that Qt 6.8.3 is used
+   under LGPL-3.0 and gives the URL and SHA-256 of the corresponding `qtbase` source tarball on
+   download.qt.io. The *About the numbers* tab shows the Qt version and the LGPL notice at run time.
+4. **Third-party code inside Qt.** `scripts/third-party-notices.sh` reads the `qt_attribution.json`
+   files of that source tarball (checksum pinned) and writes the name, version, licence, copyright
+   and licence text of every component listed for Qt Core, Qt GUI and Qt D-Bus (build scripts and
+   Android, WebAssembly and macOS code left out), plus ICU 73.2's licence for the Linux archive.
+   The list is a superset: some components are compiled into only one platform's build.
+5. **What is left out.** `windeployqt` runs with `--skip-plugin-types generic,networkinformation,tls`
+   so Qt Network is not deployed, and without the software OpenGL, D3D and DXC compilers. The
+   packaging script fails if Qt Charts, Qt Graphs or Qt Network appears in an archive. The Microsoft
+   Visual C++ runtime is not shipped; the Windows archive requires the Visual C++ Redistributable.
+
+If the Qt version changes, update `QT_VERSION` in `ci.yml`, the pinned checksums in
+`scripts/third-party-notices.sh` and the ICU tag; CI fails if they disagree.
 
 **Conclusion.** MIT for the application plus dynamically linked LGPL-3.0 Qt Core, GUI and Widgets is
 compatible. Adding Qt Charts or Qt Graphs would not be, under the open-source licences, unless the
@@ -69,8 +100,8 @@ binary were distributed under GPL-3.0.
 |---|---|
 | CMake | BSD-3-Clause |
 | GCC, Clang, MSVC | Compilers only. |
-| aqtinstall (downloads Qt in Windows CI) | MIT |
-| `actions/checkout`, `actions/upload-artifact` | MIT; pinned to full commit SHAs in `.github/workflows/ci.yml`. |
+| aqtinstall (downloads Qt in CI: Windows builds and both release bundles) | MIT |
+| `actions/checkout`, `actions/upload-artifact`, `actions/download-artifact` | MIT; pinned to full commit SHAs in `.github/workflows/ci.yml`. |
 
 ## Demo workload and screenshots
 

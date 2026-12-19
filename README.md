@@ -37,7 +37,42 @@ seen. Details, including how baselines, PID reuse and counter resets are handled
 
 ## Installation
 
-There are no prebuilt releases yet; build from source.
+### Prebuilt binaries
+
+Each [release](https://github.com/jahau/disk-write-watch/releases) has prebuilt binaries for
+x86-64 and a `SHA256SUMS` file:
+
+| Platform | Archive | Needs |
+|---|---|---|
+| Windows 10/11 x86-64 | `disk-write-watch-0.1.0-windows-x64.zip` | [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), which most systems already have |
+| Linux x86-64 | `disk-write-watch-0.1.0-linux-x64.tar.gz` | glibc 2.34 or later (for example Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9 or newer), an X11 session or XWayland, and the usual X11/XCB libraries (see below) |
+
+Each archive contains a folder `disk-write-watch-0.1.0/` with the application
+(`disk-write-watch`, `disk-write-watch.exe` on Windows), the demo workload (`dww-workload`), the
+Qt 6.8.3 libraries and plugins it needs (dynamically linked), `LICENSE`, this README,
+`THIRD-PARTY-NOTICES.txt` and `LICENSES/` (the LGPL-3.0 and GPL-3.0 texts that Qt is distributed
+under). Keep the files together and start the application from the folder. Verify the download
+first:
+
+```console
+sha256sum --check --ignore-missing SHA256SUMS      # Linux, in the download directory
+```
+
+On Windows (PowerShell), compare `(Get-FileHash disk-write-watch-0.1.0-windows-x64.zip).Hash` with
+the line for that file in `SHA256SUMS` (case does not matter). The binaries are **not code-signed**:
+Windows SmartScreen may warn on the first start ("More info", then "Run anyway").
+
+On Linux the Qt XCB plugin needs `libxcb-cursor0`, which some desktops do not install by default.
+On Debian and Ubuntu:
+
+```console
+sudo apt install libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+  libxcb-randr0 libxcb-render-util0 libxcb-shape0 libegl1
+tar -xzf disk-write-watch-0.1.0-linux-x64.tar.gz
+./disk-write-watch-0.1.0/disk-write-watch
+```
+
+Or build from source as below.
 
 ### Linux (Debian, Ubuntu)
 
@@ -155,7 +190,9 @@ with `build/dww-overhead`.
   (see [docs/what-is-measured.md](docs/what-is-measured.md)).
 - Windows counts logical I/O of every kind, including network. Writes the cache manager performs
   later are not attributed to the process.
-- No releases or packages yet. Sampling runs on the UI thread, which takes a few ms per sample.
+- Sampling runs on the UI thread, which takes a few ms per sample.
+- The release binaries are unsigned, built for x86-64 only, and the Linux build has no native
+  Wayland support (it runs through XWayland). There are no distribution packages.
 
 ## Architecture
 
@@ -178,6 +215,8 @@ settings and the CSV files you export. See [SECURITY.md](SECURITY.md).
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The application uses Qt Core, GUI and Widgets under LGPL-3.0 and
-deliberately avoids Qt Charts and Qt Graphs (GPL-3.0 or commercial only). Obligations for binary
-distribution: [docs/license-review.md](docs/license-review.md). Contributions:
+deliberately avoids Qt Charts and Qt Graphs (GPL-3.0 or commercial only). The release archives
+include `THIRD-PARTY-NOTICES.txt` with Qt's notices, where to get Qt's source and the licences of
+the third-party code in Qt. Obligations for binary distribution and how the releases meet them:
+[docs/license-review.md](docs/license-review.md). Contributions:
 [CONTRIBUTING.md](CONTRIBUTING.md).

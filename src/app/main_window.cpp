@@ -372,6 +372,11 @@ QWidget* MainWindow::buildAboutTab() {
                         "environment, open files and file contents are never read. Nothing is sent over the "
                         "network; data stays in memory until you export it.")
                          .toHtmlEscaped());
+    html += QStringLiteral("<p>%1</p>")
+                .arg(tr("Disk Write Watch %1 (MIT licence). Uses Qt %2 under the GNU Lesser General Public "
+                        "License version 3.")
+                         .arg(QStringLiteral(DWW_VERSION), QString::fromLatin1(qVersion()))
+                         .toHtmlEscaped());
     browser->setHtml(html);
     return browser;
 }
